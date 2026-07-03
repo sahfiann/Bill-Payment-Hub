@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   Home as HomeIcon, Receipt, GraduationCap, Clock, Zap, Droplets,
   Wifi, Phone, MoreHorizontal, Eye, EyeOff, Building2, QrCode,
-  UserRound, CheckCircle, Sun, Moon
+  UserRound, CheckCircle, Sun, Moon, BellRing, X, ChevronRight
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -112,6 +112,67 @@ function NavButton({ icon: Icon, label, active, onClick }: { icon: any; label: s
   );
 }
 
+const UNPAID_SPP = DUMMY_SPP.filter(i => i.status === "Belum Lunas");
+const UNPAID_TOTAL = UNPAID_SPP.reduce((s, i) => s + i.amount, 0);
+
+function SppReminderBanner({ onGoToSpp }: { onGoToSpp: () => void }) {
+  const [dismissed, setDismissed] = useState(() =>
+    sessionStorage.getItem("bayarkita_spp_banner_dismissed") === "true"
+  );
+
+  const [visible, setVisible] = useState(!dismissed);
+
+  const handleDismiss = () => {
+    setVisible(false);
+    setTimeout(() => {
+      setDismissed(true);
+      sessionStorage.setItem("bayarkita_spp_banner_dismissed", "true");
+    }, 300);
+  };
+
+  if (dismissed) return null;
+
+  return (
+    <div
+      className={`mx-6 mt-4 transition-all duration-300 ${visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}`}
+      data-testid="banner-spp-reminder"
+    >
+      <div className="bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-700/60 rounded-2xl p-4 relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-24 h-24 bg-amber-100 dark:bg-amber-700/20 rounded-full -translate-y-1/2 translate-x-1/2 blur-xl pointer-events-none" />
+
+        <button
+          onClick={handleDismiss}
+          className="absolute top-3 right-3 w-6 h-6 flex items-center justify-center rounded-full bg-amber-100 dark:bg-amber-800/50 text-amber-500 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-700/60 transition-colors"
+          data-testid="button-dismiss-banner"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+
+        <div className="flex items-start gap-3 pr-6">
+          <div className="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-800/50 flex items-center justify-center shrink-0 mt-0.5">
+            <BellRing className="w-4 h-4 text-amber-500 dark:text-amber-300" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-amber-800 dark:text-amber-200 leading-tight">
+              {UNPAID_SPP.length} tagihan SPP belum dibayar
+            </p>
+            <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+              Total: <span className="font-bold">Rp {UNPAID_TOTAL.toLocaleString("id-ID")}</span> — jangan sampai terlambat!
+            </p>
+            <button
+              onClick={onGoToSpp}
+              className="mt-2.5 flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 transition-colors"
+              data-testid="button-banner-bayar-spp"
+            >
+              Bayar Sekarang <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function BerandaTab({ setActiveTab, showBalance, setShowBalance, isDark, toggleTheme }: any) {
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -137,7 +198,9 @@ function BerandaTab({ setActiveTab, showBalance, setShowBalance, isDark, toggleT
         </div>
       </div>
 
-      <div className="px-6 space-y-6 mt-2">
+      <SppReminderBanner onGoToSpp={() => setActiveTab("spp")} />
+
+      <div className="px-6 space-y-6 mt-4">
         {/* Saldo Card */}
         <div className="bg-gradient-to-r from-teal-500 to-teal-700 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
           <div className="absolute -right-10 -top-10 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
